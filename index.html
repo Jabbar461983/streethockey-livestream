@@ -203,6 +203,46 @@ header.app-head{position:sticky;top:0;z-index:30;background:rgba(250,249,246,.96
 .vbar select{border-radius:10px;height:44px}
 footer{padding:0 16px}
 @media(max-width:380px){.head-row h1{font-size:23px}.gteam{font-size:15px}.icon-btn{width:34px;height:34px;padding:7px}}
+
+.daynav{display:flex;gap:8px;margin-bottom:10px}
+.daynav button{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:24px;line-height:1;color:var(--text);cursor:pointer;flex-shrink:0}
+.daynav button:disabled{opacity:.35}
+.daynav select{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--border);background:#fff;font-family:inherit;font-size:16px;font-weight:700;padding:0 10px;color:var(--text);text-align:center}
+.fbar{display:flex;gap:8px;margin-bottom:8px}
+.fbar select{flex:1;min-width:0;height:40px;border-radius:20px;border:1px solid var(--border);background:#fff;font-family:inherit;font-size:14px;font-weight:600;padding:0 12px;color:var(--text)}
+.fbar select.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.fhint{font-size:12.5px;color:var(--muted);margin:2px 4px 12px}
+.fhint a{color:var(--accent);font-weight:700}
+.ortcard{border-radius:12px}
+.orth{background:var(--dark);color:#fff;padding:10px 14px}
+.ortn{font-size:16px;font-weight:800}
+.orts{font-size:12px;opacity:.8;margin-top:2px}
+.trow{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--border)}
+.trow.fav{box-shadow:inset 3px 0 0 var(--accent)}
+.tt2{width:44px;flex-shrink:0;font-weight:800;font-size:14px}
+.tteams{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px;font-weight:600;line-height:1.35}
+.tteams span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tteams .b{font-weight:800;color:var(--accent)}
+.tteams .tlg{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px}
+.tres{flex-shrink:0;font-weight:800;font-size:15px;min-width:42px;text-align:right}
+.tres.open{color:#b5b2ab}
+.tres.off{font-size:11px;color:var(--accent);text-transform:uppercase}
+
+.tsform{padding-bottom:10px}
+.tsgrid{display:grid;grid-template-columns:1fr;gap:8px;padding:4px 14px 6px}
+.tsl{min-width:0;display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.tsl select{width:100%;box-sizing:border-box;height:42px;border-radius:10px;border:1px solid var(--border);background:#fff;font-family:inherit;font-size:15px;font-weight:600;padding:0 10px;color:var(--text);text-transform:none;letter-spacing:0}
+.tsck{display:flex;align-items:center;gap:8px;padding:6px 14px 0;font-size:14px;font-weight:600}
+.tsck input{width:18px;height:18px}
+.tsday{border-radius:12px}
+.tsday.x{opacity:.65}
+.tsh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px 6px}
+.tsd{font-weight:800;font-size:15px}
+.slot{display:inline-block;background:#1a9c4a;color:#fff;font-weight:800;font-size:13px;padding:5px 10px;border-radius:14px;margin-left:5px}
+.slot.no{background:#9a9790}
+.tsr{padding:0 14px 6px;font-size:12.5px;color:var(--muted)}
+.tsc{padding:6px 14px 10px;font-size:13px;border-top:1px solid var(--border);line-height:1.45}
+@media(min-width:600px){.tsgrid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -1225,7 +1265,14 @@ function runDemo() {
 }
 
 updateSeg(); updateFavBtn();
-window.__app = {isFav:isFavName, run:run, season:getSeasonIdCached, fetchXml:fetchXml, text:text, WORKER:WORKER, LEAGUES:LEAGUES, avatar:renderAvatar};
+function clubOfName(n) {
+  if (!n) return "";
+  if (TEAM_CLUB[n]) return TEAM_CLUB[n];
+  var nn = normName(n), best = "", bl = 0;
+  Object.keys(CLUBS).forEach(function(k) { var l = normName(CLUBS[k].label); if (l.length > 3 && nn.indexOf(l) !== -1 && l.length > bl) { best = k; bl = l.length; } });
+  return best;
+}
+window.__app = {clubOf:clubOfName, clubLabel:function(k) { return CLUBS[k] ? CLUBS[k].label : k; }, favClub:favClub, isFav:isFavName, run:run, season:getSeasonIdCached, fetchXml:fetchXml, text:text, WORKER:WORKER, LEAGUES:LEAGUES, avatar:renderAvatar};
 document.getElementById("settingsBtn").innerHTML = ICON_GEAR;
 updateSoundButton();
 updateVibButton();
@@ -1262,7 +1309,8 @@ var VIEWS = [
   {id:"tabelle", name:"Tabelle"},
   {id:"scorer", name:"Scorer"},
   {id:"strafen", name:"Strafen"},
-  {id:"statistik", name:"Statistik"}
+  {id:"statistik", name:"Statistik"},
+  {id:"termin", name:"Terminsuche"}
 ];
 window.__view = "ticker";
 var state = {league: 0, spFilter: "", scAll: false, stSub: "pp", openTeams: {}, strafAll: false};
@@ -1278,6 +1326,18 @@ function esc(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replac
 function num(s) { var n = parseFloat(String(s).replace(",", ".")); return isNaN(n) ? 0 : n; }
 function kids(doc, tag) { return Array.prototype.slice.call(doc.getElementsByTagName(tag)); }
 function league() { return LEAGUES[state.league]; }
+// Die SSHA-Schnittstelle liefert manche Spieler doppelt (gleiche Lizenz, identische Werte).
+// Exakte Duplikate entfernen; die Platzierung wird danach neu durchnummeriert.
+function players(doc) {
+  var seen = {}, out = [];
+  kids(doc, "Spieler").forEach(function(p) {
+    var key = ["lizenznummer", "nachname", "vorname", "verein", "anzahlspiele", "totaltore", "totalass1", "totalass2", "totalpkt", "totalstrafen"].map(function(t) { return text(p, t); }).join("|");
+    if (seen[key]) return;
+    seen[key] = true; out.push(p);
+  });
+  return out;
+}
+
 
 // ---------- Cache (Speicher, 10 Min) ----------
 var token = 0;
@@ -1388,9 +1448,10 @@ function loading(msg) { return '<div class="note">' + (msg || "Wird geladen …"
 function errBox() { return '<div class="card"><div class="note">Daten konnten nicht geladen werden. Bitte später erneut versuchen.</div></div>'; }
 function render() {
   var my = ++token, v = window.__view;
-  viewsEl.innerHTML = leagueBar() + loading();
-  var fn = {spiele: vSpiele, tabelle: vTabelle, scorer: vScorer, strafen: vStrafen, statistik: vStatistik}[v];
-  fn(function(html) { if (my === token) { viewsEl.innerHTML = leagueBar() + html; } }, my);
+  var bar = v === "termin" ? "" : (v === "spiele" && state.spMode !== "liga") ? spTabs() : leagueBar() + (v === "spiele" ? spTabs() : "");
+  viewsEl.innerHTML = bar + loading();
+  var fn = {termin: vTermin, spiele: state.spMode !== "liga" ? vSpieltag : vSpiele, tabelle: vTabelle, scorer: vScorer, strafen: vStrafen, statistik: vStatistik}[v];
+  fn(function(html) { if (my === token) { viewsEl.innerHTML = bar + html; } }, my);
 }
 function rerenderKeep() { render(); }
 
@@ -1419,13 +1480,13 @@ function vTabelle(done) {
 window.scMore = function() { state.scAll = true; render(); };
 function vScorer(done) {
   getXml("sc" + league().id, "path=xml/scorerliste.aspx&" + lg(league())).then(function(d) {
-    var all = kids(d, "Spieler");
+    var all = players(d);
     if (!all.length) return done('<div class="card"><div class="note">Keine Scorer vorhanden.</div></div>');
     var list = state.scAll ? all : all.slice(0, 10);
     var h = '<div class="card"><h3>' + (state.scAll ? "Alle Scorer" : "Top 10 Scorer") + '</h3><div class="tr head"><span class="rk">#</span><span class="nm">Spieler</span><span class="n">Sp</span><span class="n">T</span><span class="n">A</span><span class="n">Pkt</span></div>';
-    list.forEach(function(p) {
+    list.forEach(function(p, i) {
       var a = num(text(p, "totalass1")) + num(text(p, "totalass2"));
-      h += '<div class="tr"><span class="rk">' + esc(text(p, "platz")) + '</span><span class="nm"><span>' + esc(text(p, "nachname") + " " + text(p, "vorname")) + "</span><small>" + esc(text(p, "verein")) + '</small></span><span class="n">' + esc(text(p, "anzahlspiele")) +
+      h += '<div class="tr"><span class="rk">' + (i + 1) + '</span><span class="nm"><span>' + esc(text(p, "nachname") + " " + text(p, "vorname")) + "</span><small>" + esc(text(p, "verein")) + '</small></span><span class="n">' + esc(text(p, "anzahlspiele")) +
         '</span><span class="n">' + esc(text(p, "totaltore")) + '</span><span class="n">' + a + '</span><span class="n b">' + esc(text(p, "totalpkt")) + "</span></div>";
     });
     if (!state.scAll && all.length > 10) h += '<button class="more" onclick="scMore()">Mehr anzeigen (alle ' + all.length + ")</button>";
@@ -1447,7 +1508,7 @@ function vStrafen(done, my) {
   Promise.all([loadTabelle(), getXml("sf" + l.id, "path=xml/strafenliste.aspx&" + lg(l))].concat(openIds.map(function(id) {
     return getXml("sft" + id, "path=xml/strafenliste.aspx&id=" + id + "&typ=team" + (l.type === "liga" ? "&ligaid=" + l.id : "")).catch(function() { return null; });
   }))).then(function(res) {
-    var t = res[0], pl = kids(res[1], "Spieler");
+    var t = res[0], pl = players(res[1]);
     var rows = t.rows.slice().sort(function(a, b) { return b.sm - a.sm; });
     var max = rows.length ? Math.max(1, rows[0].sm) : 1;
     var h = '<div class="card"><h3>Strafminuten pro Team</h3><div class="hint">Tippe ein Team an für die Strafen pro Spieler.</div>';
@@ -1460,7 +1521,7 @@ function vStrafen(done, my) {
         h += '<div class="sub">';
         if (!d) h += '<div class="note">Nicht ladbar.</div>';
         else {
-          var ps = kids(d, "Spieler");
+          var ps = players(d);
           if (!ps.length) h += '<div class="note">Keine Strafen.</div>';
           else {
             h += '<div class="tr head" style="padding-left:0"><span class="nm">Spieler</span><span class="n">Sp</span><span class="n w">Strafmin.</span></div>';
@@ -1473,8 +1534,8 @@ function vStrafen(done, my) {
     h += "</div>";
     var list = state.strafAll ? pl : pl.slice(0, 10);
     h += '<div class="card"><h3>' + (state.strafAll ? "Strafen aller Spieler" : "Top 10 Strafen Spieler") + '</h3><div class="tr head"><span class="rk">#</span><span class="nm">Spieler</span><span class="n">Sp</span><span class="n w">Min.</span></div>';
-    list.forEach(function(p) {
-      h += '<div class="tr"><span class="rk">' + esc(text(p, "platz")) + '</span><span class="nm"><span>' + esc(text(p, "nachname") + " " + text(p, "vorname")) + "</span><small>" + esc(text(p, "verein")) + '</small></span><span class="n">' + esc(text(p, "anzahlspiele")) + '</span><span class="n w b">' + esc(text(p, "totalstrafen")) + "</span></div>";
+    list.forEach(function(p, i) {
+      h += '<div class="tr"><span class="rk">' + (i + 1) + '</span><span class="nm"><span>' + esc(text(p, "nachname") + " " + text(p, "vorname")) + "</span><small>" + esc(text(p, "verein")) + '</small></span><span class="n">' + esc(text(p, "anzahlspiele")) + '</span><span class="n w b">' + esc(text(p, "totalstrafen")) + "</span></div>";
     });
     if (!state.strafAll && pl.length > 10) h += '<button class="more" onclick="strMore()">Mehr anzeigen (alle ' + pl.length + ")</button>";
     done(h + "</div>");
@@ -1484,15 +1545,242 @@ function vStrafen(done, my) {
 // ---------- Spiele ----------
 window.spFilt = function(f) { state.spFilter = f; state.spLimit = 30; render(); };
 window.spMore = function() { state.spLimit = (state.spLimit || 30) + 40; render(); };
-function loadSpielplan() { return getXml("sp" + league().id, "path=xml/spielplan.aspx&" + lg(league()) + "&list=all").then(function(d) {
+function loadSpielplan() { return loadSpielplanL(league()); }
+function loadSpielplanL(L) { return getXml("sp" + L.id, "path=xml/spielplan.aspx&" + lg(L) + "&list=all").then(function(d) {
   return kids(d, "Spiel").map(function(s) {
     var dt = text(s, "datum"), m = dt.match(/(\d+)\.(\d+)\.(\d+)\s+(\d+):(\d+)/);
     return {nr: text(s, "spielnr"), heim: text(s, "heim"), gast: text(s, "gast"), datum: dt, ort: text(s, "spielort"),
       ticker: text(s, "livetickeron") === "1", done: text(s, "gespielt") === "1", res: text(s, "resultat"),
+      off: text(s, "abgesagt") === "1" ? "abgesagt" : text(s, "verschoben") === "1" ? "verschoben" : "",
       ts: m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]).getTime() : 0,
       day: m ? m[1] + "." + m[2] + "." + m[3] : "", time: m ? m[4] + ":" + m[5] : ""};
   });
 }); }
+
+// ---------- Spiele: Unterregister "Spieltag" (alle Ligen an einem Datum) ----------
+var TURNIER_RE = /^(U9|U12|U15)/;
+state.spMode = (function() { try { return localStorage.getItem("spMode") || "tag"; } catch (e) { return "tag"; } })();
+state.tagClub = (function() { try { return localStorage.getItem("tagClub") || ""; } catch (e) { return ""; } })();
+state.tagOrt = ""; state.tagDay = "";
+function spTabs() {
+  return '<div class="seg" style="margin-bottom:12px"><button class="' + (state.spMode !== "liga" ? "act" : "") + '" onclick="spMode(\'tag\')">Spieltag</button><button class="' + (state.spMode === "liga" ? "act" : "") + '" onclick="spMode(\'liga\')">Nach Liga</button></div>';
+}
+window.spMode = function(m) { state.spMode = m; try { localStorage.setItem("spMode", m); } catch (e) {} render(); };
+function dayKey(d) { var m = String(d).match(/(\d+)\.(\d+)\.(\d+)/); return m ? m[3] + ("0" + m[2]).slice(-2) + ("0" + m[1]).slice(-2) : ""; }
+var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+function dayLabel(k) {
+  var d = new Date(+k.slice(0, 4), +k.slice(4, 6) - 1, +k.slice(6, 8));
+  var t = new Date(); t.setHours(0, 0, 0, 0);
+  var diff = Math.round((d - t) / 86400000);
+  var base = WD[d.getDay()] + ", " + k.slice(6, 8) + "." + k.slice(4, 6) + "." + k.slice(0, 4);
+  return diff === 0 ? "Heute · " + base : diff === 1 ? "Morgen · " + base : diff === -1 ? "Gestern · " + base : base;
+}
+function todayKey() { var t = new Date(); return t.getFullYear() + ("0" + (t.getMonth() + 1)).slice(-2) + ("0" + t.getDate()).slice(-2); }
+var allPlanP = null, allPlanT = 0;
+function loadAllPlans() {
+  if (allPlanP && Date.now() - allPlanT < TTL) return allPlanP;
+  allPlanT = Date.now();
+  allPlanP = Promise.all(LEAGUES.map(function(L) {
+    return loadSpielplanL(L).then(function(gs) { return gs.map(function(g) { g.league = L; return g; }); }).catch(function() { return null; });
+  })).then(function(r) {
+    var games = [], fail = 0;
+    r.forEach(function(x) { if (x) games = games.concat(x); else fail++; });
+    if (fail === r.length) throw new Error("all failed");
+    return {games: games, fail: fail};
+  });
+  allPlanP.catch(function() { allPlanP = null; });
+  return allPlanP;
+}
+// Turniere (U9/U12/U15): Spiele derselben Gruppe am selben Tag gehoeren zu einem Turnier.
+// Der Spielort kommt aus dem Spielplan der Liga (Feld "spielort") und wird nie aus dem Heimteam abgeleitet.
+// Fehlt er bei einem Turnierspiel, wird der Ort der anderen Spiele desselben Turniers verwendet.
+function tournamentFix(list) {
+  var groups = {};
+  list.forEach(function(g) { if (TURNIER_RE.test(g.league.name)) (groups[g.league.id] = groups[g.league.id] || []).push(g); });
+  Object.keys(groups).forEach(function(k) {
+    var gs = groups[k], parent = {};
+    function f(x) { while (parent[x] && parent[x] !== x) x = parent[x]; return x; }
+    gs.forEach(function(g) { parent[g.heim] = parent[g.heim] || g.heim; parent[g.gast] = parent[g.gast] || g.gast; var a = f(g.heim), b = f(g.gast); if (a !== b) parent[a] = b; });
+    var comp = {};
+    gs.forEach(function(g) { (comp[f(g.heim)] = comp[f(g.heim)] || []).push(g); });
+    Object.keys(comp).forEach(function(c) {
+      var cnt = {}, best = "", bc = 0;
+      comp[c].forEach(function(g) { if (g.ort) { cnt[g.ort] = (cnt[g.ort] || 0) + 1; if (cnt[g.ort] > bc) { bc = cnt[g.ort]; best = g.ort; } } });
+      comp[c].forEach(function(g) { g.turnier = true; if (!g.ort && best) g.ort = best; });
+    });
+  });
+}
+window.tagSet = function(k, v) {
+  state[k] = v;
+  if (k === "tagClub") try { localStorage.setItem("tagClub", v); } catch (e) {}
+  render();
+};
+window.tagStep = function(dir) { var i = state._days.indexOf(state.tagDay) + dir; if (i >= 0 && i < state._days.length) { state.tagDay = state._days[i]; state.tagOrt = ""; render(); } };
+function vSpieltag(done) {
+  loadAllPlans().then(function(res) {
+    var byDay = {};
+    res.games.forEach(function(g) { var k = dayKey(g.day); if (k) (byDay[k] = byDay[k] || []).push(g); });
+    var days = Object.keys(byDay).sort();
+    if (!days.length) return done('<div class="card"><div class="note">Keine Spiele gefunden.</div></div>');
+    state._days = days;
+    if (!state.tagDay || days.indexOf(state.tagDay) === -1) {
+      var t = todayKey(); state.tagDay = days.filter(function(d) { return d >= t; })[0] || days[days.length - 1];
+    }
+    var list = byDay[state.tagDay].slice();
+    tournamentFix(list);
+    // Filteroptionen fuer diesen Tag
+    var clubs = {}, orte = {};
+    list.forEach(function(g) {
+      [g.heim, g.gast].forEach(function(n) { var c = A.clubOf(n) || ("t:" + n.replace(/\s+(\d|U\d+\w*)$/i, "")); clubs[c] = 1; });
+      orte[g.ort || "Spielort offen"] = (orte[g.ort || "Spielort offen"] || 0) + 1;
+    });
+    function clubName(c) { return c.indexOf("t:") === 0 ? c.slice(2) : A.clubLabel(c); }
+    function inClub(g, c) { return [g.heim, g.gast].some(function(n) { return (A.clubOf(n) || ("t:" + n.replace(/\s+(\d|U\d+\w*)$/i, ""))) === c; }); }
+    var fav = A.favClub();
+    if (state.tagClub && !clubs[state.tagClub]) {} // Filter bleibt aktiv, zeigt dann "keine Spiele"
+    if (state.tagOrt && !orte[state.tagOrt]) state.tagOrt = "";
+    var shown = list.filter(function(g) { return (!state.tagClub || inClub(g, state.tagClub)) && (!state.tagOrt || (g.ort || "Spielort offen") === state.tagOrt); });
+    var di = days.indexOf(state.tagDay);
+    var h = '<div class="daynav"><button onclick="tagStep(-1)"' + (di <= 0 ? " disabled" : "") + '>‹</button><select onchange="tagSet(\'tagDay\',this.value)">' +
+      days.map(function(d) { return '<option value="' + d + '"' + (d === state.tagDay ? " selected" : "") + ">" + esc(dayLabel(d)) + " (" + byDay[d].length + ")</option>"; }).join("") +
+      '</select><button onclick="tagStep(1)"' + (di >= days.length - 1 ? " disabled" : "") + '>›</button></div>';
+    var clubKeys = Object.keys(clubs).sort(function(a, b) { return clubName(a).localeCompare(clubName(b)); });
+    if (state.tagClub && !clubs[state.tagClub]) clubKeys.unshift(state.tagClub);
+    if (fav && clubs[fav]) clubKeys = [fav].concat(clubKeys.filter(function(c) { return c !== fav; }));
+    h += '<div class="fbar"><select class="' + (state.tagClub ? "on" : "") + '" onchange="tagSet(\'tagClub\',this.value)"><option value="">Alle Vereine</option>' +
+      clubKeys.map(function(c) { return '<option value="' + esc(c) + '"' + (c === state.tagClub ? " selected" : "") + ">" + (c === fav ? "★ " : "") + esc(clubName(c)) + "</option>"; }).join("") + "</select>" +
+      '<select class="' + (state.tagOrt ? "on" : "") + '" onchange="tagSet(\'tagOrt\',this.value)"><option value="">Alle Spielorte</option>' +
+      Object.keys(orte).sort().map(function(o) { return '<option value="' + esc(o) + '"' + (o === state.tagOrt ? " selected" : "") + ">" + esc(o) + " (" + orte[o] + ")</option>"; }).join("") + "</select></div>";
+    if (state.tagClub || state.tagOrt) h += '<div class="fhint">' + shown.length + " von " + list.length + ' Spielen · <a href="javascript:void 0" onclick="state_reset()">Filter zurücksetzen</a></div>';
+    else h += '<div class="fhint">' + list.length + " Spiele an " + Object.keys(orte).length + " Spielorten</div>";
+    if (!shown.length) return done(h + '<div class="card"><div class="note">Keine Spiele für diese Auswahl.</div></div>');
+    // nach Spielort gruppieren, Spielorte nach erster Anspielzeit
+    var byOrt = {};
+    shown.forEach(function(g) { (byOrt[g.ort || "Spielort offen"] = byOrt[g.ort || "Spielort offen"] || []).push(g); });
+    var orteSorted = Object.keys(byOrt).sort(function(a, b) {
+      var ma = Math.min.apply(null, byOrt[a].map(function(g) { return g.ts; })), mb = Math.min.apply(null, byOrt[b].map(function(g) { return g.ts; }));
+      return ma - mb || a.localeCompare(b);
+    });
+    orteSorted.forEach(function(o) {
+      var gs = byOrt[o].sort(function(a, b) { return a.ts - b.ts || a.league.name.localeCompare(b.league.name); });
+      var turn = gs.some(function(g) { return g.turnier; });
+      var lgs = {}; gs.forEach(function(g) { lgs[g.league.name] = 1; });
+      h += '<div class="card ortcard"><div class="orth"><div><div class="ortn">📍 ' + esc(o) + '</div><div class="orts">' + (turn ? "Turnier · " : "") + gs.length + " Spiel" + (gs.length > 1 ? "e" : "") + " · " + gs[0].time + (gs[gs.length - 1].time !== gs[0].time ? "–" + gs[gs.length - 1].time : "") + " Uhr</div></div></div>";
+      gs.forEach(function(g) {
+        var r = g.off ? '<span class="tres off">' + g.off + "</span>" : g.done ? '<span class="tres">' + esc(g.res || "–") + "</span>" : '<span class="tres open">–:–</span>';
+        var favH = fav && A.clubOf(g.heim) === fav, favG = fav && A.clubOf(g.gast) === fav;
+        h += '<div class="trow' + (favH || favG ? " fav" : "") + '"><span class="tt2">' + g.time + '</span><span class="tteams"><span' + (favH ? ' class="b"' : "") + ">" + esc(g.heim) + "</span><span" + (favG ? ' class="b"' : "") + ">" + esc(g.gast) + '</span><span class="tlg">' + esc(g.league.name) + "</span></span>" + r + "</div>";
+      });
+      h += "</div>";
+    });
+    if (res.fail) h += '<div class="note">' + res.fail + " Liga(s) konnten nicht geladen werden.</div>";
+    done(h);
+  }).catch(function() { done(errBox()); });
+}
+
+// ---------- Terminsuche (Spielverschiebung) ----------
+var SLOTS = [{t: "10:30", m: 630}, {t: "14:00", m: 840}];
+var FR_SLOT = {t: "20:00", m: 1200};
+var SPERR_MIN = 150; // +/- 2.5 Stunden um ein anderes Spiel auf dem Spielfeld
+var ts = {lg: state.league, home: "", away: "", ex1: "", ex2: "", fri: false, showX: false, ort: ""};
+function clubKey(n) { return A.clubOf(n) || ("t:" + n.replace(/\s+(\d|U\d+\w*)$/i, "")); }
+function clubKeyName(c) { return c.indexOf("t:") === 0 ? c.slice(2) : A.clubLabel(c); }
+window.tsSet = function(k, v) {
+  ts[k] = v;
+  if (k === "lg") { ts.home = ""; ts.away = ""; ts.ex1 = ""; ts.ex2 = ""; ts.ort = ""; }
+  if (k === "home") ts.ort = "";
+  render();
+};
+function minOf(g) { var m = String(g.time).match(/(\d+):(\d+)/); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
+function sel(k, label, opts, val) {
+  return '<label class="tsl">' + label + '<select onchange="tsSet(\'' + k + '\',this.value)">' + opts.map(function(o) {
+    return '<option value="' + esc(o[0]) + '"' + (o[0] === val ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select></label>";
+}
+function vTermin(done) {
+  loadAllPlans().then(function(res) {
+    var all = res.games;
+    var byDay = {};
+    all.forEach(function(g) { var k = dayKey(g.day); if (k) (byDay[k] = byDay[k] || []).push(g); });
+    Object.keys(byDay).forEach(function(k) { tournamentFix(byDay[k]); });
+    var L = LEAGUES[ts.lg];
+    var teams = {};
+    all.forEach(function(g) { if (g.league.id === L.id) { teams[g.heim] = 1; teams[g.gast] = 1; } });
+    var tl = Object.keys(teams).sort();
+    var h = '<div class="card tsform"><h3>Termin für Spielverschiebung suchen</h3><div class="tsgrid">' +
+      sel("lg", "Liga", LEAGUES.map(function(l, i) { return [String(i), l.name]; }), String(ts.lg)) +
+      sel("home", "Heimteam", [["", "– wählen –"]].concat(tl.map(function(t) { return [t, t]; })), ts.home) +
+      sel("away", "Gastteam", [["", "– wählen –"]].concat(tl.filter(function(t) { return t !== ts.home; }).map(function(t) { return [t, t]; })), ts.away);
+    if (!ts.home || !ts.away) return done(h + '</div><div class="hint">Wähle Heim- und Gastteam.</div></div>');
+    // Spielfeld = haeufigster Spielort der Heimspiele des Heimteams
+    var cnt = {}, auto = "", bc = 0, orte = {};
+    all.forEach(function(g) { if (g.ort) orte[g.ort] = 1; if (g.heim === ts.home && g.ort && !g.turnier) { cnt[g.ort] = (cnt[g.ort] || 0) + 1; if (cnt[g.ort] > bc) { bc = cnt[g.ort]; auto = g.ort; } } });
+    var venue = ts.ort || auto;
+    h += sel("ort", "Spielfeld", [["", auto ? "Automatisch: " + auto : "– wählen –"]].concat(Object.keys(orte).sort().map(function(o) { return [o, o]; })), ts.ort);
+    // Ausschluss-Teams: alle anderen Teams der beiden Vereine
+    var ch = clubKey(ts.home), ca = clubKey(ts.away), clubTeams = {};
+    all.forEach(function(g) { [g.heim, g.gast].forEach(function(n) { var c = clubKey(n); if ((c === ch || c === ca) && n !== ts.home && n !== ts.away) clubTeams[n + "|" + g.league.name] = [n, g.league.name]; }); });
+    var exOpts = [["", "– keiner –"]].concat(Object.keys(clubTeams).sort().map(function(k) { return [clubTeams[k][0], clubTeams[k][0] + " (" + clubTeams[k][1] + ")"]; }));
+    h += sel("ex1", "Nicht wenn spielt (1)", exOpts, ts.ex1) + sel("ex2", "Nicht wenn spielt (2)", exOpts, ts.ex2) + "</div>" +
+      '<label class="tsck"><input type="checkbox"' + (ts.fri ? " checked" : "") + ' onchange="tsSet(\'fri\',this.checked)"> Freitagabend (' + FR_SLOT.t + ') einblenden</label>' +
+      '<label class="tsck"><input type="checkbox"' + (ts.showX ? " checked" : "") + ' onchange="tsSet(\'showX\',this.checked)"> Ausgeschlossene Tage mit Grund anzeigen</label></div>';
+    if (!venue) return done(h + '<div class="card"><div class="note">Kein Spielfeld bekannt – bitte oben wählen.</div></div>');
+    // Zeitraum: ab morgen bis zum letzten Spieltag der Saison
+    var last = Object.keys(byDay).sort().pop();
+    var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 1);
+    var out = [], nOk = 0;
+    while (true) {
+      var k = d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2);
+      if (k > last) break;
+      var wd = d.getDay();
+      if (wd === 0 || wd === 6 || (wd === 5 && ts.fri)) {
+        var gs = byDay[k] || [], why = [];
+        function plays(t) { return gs.filter(function(g) { return g.heim === t || g.gast === t; }); }
+        [[ts.home, "Heimteam"], [ts.away, "Gastteam"], [ts.ex1, ""], [ts.ex2, ""]].forEach(function(x) {
+          if (!x[0]) return;
+          plays(x[0]).forEach(function(g) { why.push((x[1] || x[0]) + " spielt bereits (" + g.time + " " + g.league.name + ")"); });
+        });
+        var onField = gs.filter(function(g) { return g.ort === venue && !g.off; });
+        var tour = {}; onField.forEach(function(g) { if (TURNIER_RE.test(g.league.name)) tour[g.league.name] = (tour[g.league.name] || 0) + 1; });
+        Object.keys(tour).forEach(function(n) { if (tour[n] >= 2) why.push("Turnier " + n + " auf dem Spielfeld"); });
+        var slots = (wd === 5 ? [FR_SLOT] : SLOTS).map(function(sl) {
+          var block = onField.filter(function(g) { var m = minOf(g); return m >= 0 && Math.abs(m - sl.m) < SPERR_MIN; });
+          return {t: sl.t, free: !block.length};
+        });
+        var free = slots.filter(function(x) { return x.free; });
+        if (!free.length && !why.length) why.push("Spielfeld belegt (" + onField.map(function(g) { return g.time + " " + g.league.name; }).join(", ") + ")");
+        var ok = !why.length;
+        if (ok) nOk++;
+        if (ok || ts.showX) {
+          // weitere Teams beider Vereine an diesem Tag
+          var lines = {};
+          gs.forEach(function(g) {
+            [[g.heim, "h"], [g.gast, "a"]].forEach(function(x) {
+              var c = clubKey(x[0]); if (c !== ch && c !== ca) return;
+              if (x[0] === ts.home || x[0] === ts.away) return;
+              (lines[c] = lines[c] || []).push(esc(g.league.name) + " " + g.time + " " + esc(g.ort || "?") + " (" + x[1] + ")");
+            });
+          });
+          var c = '<div class="card tsday' + (ok ? "" : " x") + '"><div class="tsh"><span class="tsd">' + esc(dayLabel(k)) + '</span><span>' +
+            (ok ? free.map(function(x) { return '<span class="slot">' + x.t + "</span>"; }).join("") : '<span class="slot no">nicht möglich</span>') + "</span></div>";
+          if (!ok) c += '<div class="tsr">' + why.map(esc).join("<br>") + "</div>";
+          else if (onField.length) c += '<div class="tsr">Spielfeld ' + esc(venue) + ": " + onField.map(function(g) { return g.time + " " + esc(g.league.name); }).join(", ") + "</div>";
+          [ch, ca].filter(function(x, i, a) { return a.indexOf(x) === i; }).forEach(function(cl) {
+            if (lines[cl]) c += '<div class="tsc"><b>' + esc(clubKeyName(cl)) + ":</b> " + lines[cl].join(" · ") + "</div>";
+          });
+          out.push(c + "</div>");
+        }
+      }
+      d.setDate(d.getDate() + 1);
+    }
+    h += '<div class="fhint">' + nOk + " mögliche Daten bis " + esc(dayLabel(last).replace(/^.*· /, "")) + " · Spielfeld " + esc(venue) + " · Sperre ±2,5 Std. um andere Spiele</div>";
+    if (!out.length) h += '<div class="card"><div class="note">Kein freier Termin gefunden.</div></div>';
+    h += out.join("");
+    if (res.fail) h += '<div class="note">' + res.fail + " Liga(s) konnten nicht geladen werden – Ergebnis unvollständig.</div>";
+    h += '<div class="note">(h) = Heimspiel, (a) = Auswärtsspiel. Hallenbelegungen ausserhalb der Liga sind nicht bekannt.</div>';
+    done(h);
+  }).catch(function() { done(errBox()); });
+}
+window.state_reset = function() { state.tagClub = ""; state.tagOrt = ""; try { localStorage.setItem("tagClub", ""); } catch (e) {} render(); };
 function vSpiele(done) {
   Promise.all([loadSpielplan(), A.season()]).then(function(r) {
     var all = r[0], season = r[1];
@@ -1752,7 +2040,7 @@ function rAvg(t) {
 // Scorer pro Spiel
 window.spgMore = function() { state.spgAll = true; loadStatBody(); };
 function rSpg(d) {
-  var all = kids(d, "Spieler").map(function(p) { return {n: text(p, "nachname") + " " + text(p, "vorname"), v: text(p, "verein"), sp: num(text(p, "anzahlspiele")), t: num(text(p, "totaltore")), p: num(text(p, "totalpkt"))}; });
+  var all = players(d).map(function(p) { return {n: text(p, "nachname") + " " + text(p, "vorname"), v: text(p, "verein"), sp: num(text(p, "anzahlspiele")), t: num(text(p, "totaltore")), p: num(text(p, "totalpkt"))}; });
   var mx = 0; all.forEach(function(x) { mx = Math.max(mx, x.sp); });
   var min = Math.max(3, Math.round(mx * 0.4));
   var list = all.filter(function(x) { return x.sp >= min; }).sort(function(a, b) { return b.p / b.sp - a.p / a.sp || b.p - a.p; });
