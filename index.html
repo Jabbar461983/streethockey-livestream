@@ -1558,7 +1558,7 @@ function loadSpielplanL(L) { return getXml("sp" + L.id, "path=xml/spielplan.aspx
 }); }
 
 // ---------- Spiele: Unterregister "Spieltag" (alle Ligen an einem Datum) ----------
-var TURNIER_RE = /^(U9|U12|U15)/;
+var TURNIER_RE = /^(U9|U12|U15|Classic League|Cup U12|Cup U15)/; // Ligen, die in Turnierform gespielt werden
 state.spMode = (function() { try { return localStorage.getItem("spMode") || "tag"; } catch (e) { return "tag"; } })();
 state.tagClub = (function() { try { return localStorage.getItem("tagClub") || ""; } catch (e) { return ""; } })();
 state.tagOrt = ""; state.tagDay = "";
